@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decathlon Safety Simulator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .game-container {
+            background-color: #3643ba; /* สี Decathlon */
+            color: #ffffff;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        .score-board {
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .scenario-box {
+            background-color: #ffffff;
+            color: #333333;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1.5;
+        }
+        .btn {
+            background-color: #ffffff;
+            color: #3643ba;
+            border: 2px solid #ffffff;
+            padding: 12px;
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            text-align: left;
+        }
+        .btn:hover {
+            background-color: #e0e0e0;
+        }
+        #feedback {
+            font-size: 14px;
+            font-weight: bold;
+            min-height: 40px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1>💙 Decathlon Safety Game</h1>
+    <div class="score-board">คะแนนสะสม: <span id="score">0</span></div>
+    
+    <div id="game-area">
+        <div class="scenario-box" id="scenario-text">
+            กำลังโหลดสถานการณ์...
+        </div>
+        <div id="feedback"></div>
+        <div id="choices-area">
+            </div>
+    </div>
+</div>
+
+<script>
+    // อัปเดตกฎหมายเข้าไปในเกม
+    const questions = [
+        {
+            scenario: "🎧 คุณกำลังเดินเข้าไปในพื้นที่คลังสินค้า และอยากฟังเพลงไปด้วย คุณควรทำอย่างไร?",
+            choices: [
+                { text: "A. ใส่หูฟังแต่เดินในเลนทางเดิน", score: -5, feedback: "❌ ผิดกฎ! ห้ามสวมหูฟัง (No earphones) ในคลังสินค้าเด็ดขาด" },
+                { text: "B. เก็บหูฟัง และเดินในเลนทางเดินที่กำหนดเท่านั้น", score: 10, feedback: "✅ ถูกต้อง! ห้ามสวมหูฟัง และต้องเดินใน Designated lanes เสมอ" },
+                { text: "C. ใส่หูฟังข้างเดียว จะได้ยินเสียงรถโฟล์คลิฟท์", score: -5, feedback: "❌ ผิด! ห้ามสวมหูฟังทุกกรณีเพื่อความปลอดภัย" }
+            ]
+        },
+        {
+            scenario: "🚜 คุณกำลังขับรถโฟล์คลิฟท์ไปถึงบริเวณ 'ทางแยก' (Intersection) ในคลังสินค้า",
+            choices: [
+                { text: "A. ขับผ่านไปเลยถ้าระยะทางโล่ง", score: -5, feedback: "❌ ผิด! อันตรายมาก อาจมีคนหรือรถคันอื่นสวนมา" },
+                { text: "B. หยิบมือถือขึ้นมาตอบแชทงานระหว่างรอเลี้ยว", score: -10, feedback: "❌ ผิดร้ายแรง! ห้ามเล่นมือถือขณะขับรถ (No mobile phones)" },
+                { text: "C. บีบแตรทุกครั้งที่ทางแยก", score: 10, feedback: "✅ ถูกต้อง! ต้องบีบแตรทุกครั้งเพื่อเตือน (Horn at every intersection)" }
+            ]
+        },
+        {
+            scenario: "🚬 ถึงเวลาพักเบรก คุณต้องการไปสูบบุหรี่ที่จุดสูบบุหรี่ (Designated area)",
+            choices: [
+                { text: "A. ใส่ชุด Uniform สูบได้เลยเพราะอยู่ในจุดที่จัดให้", score: -5, feedback: "❌ ผิดกฎ! ถึงจะอยู่ในจุดสูบก็ห้ามสวม Uniform/ID" },
+                { text: "B. ถอดชุด Uniform และป้ายชื่อออกก่อนไปสูบ", score: 10, feedback: "✅ ถูกต้อง! ห้ามสวม Uniform หรือบัตรพนักงานขณะสูบบุหรี่" },
+                { text: "C. แอบสูบบุหรี่ไฟฟ้า (E-cigarette) ในมุมอับของคลัง", score: -10, feedback: "❌ ผิดร้ายแรง! ห้ามสูบบุหรี่และบุหรี่ไฟฟ้าในคลังสินค้า" }
+            ]
+        },
+        {
+            scenario: "🔥 คุณสังเกตเห็นมีสินค้าวางขวาง 'หน้าถังดับเพลิง' (Blocking fire extinguisher)",
+            choices: [
+                { text: "A. เดินผ่านไปเพราะไม่ใช่หน้าที่เรารับผิดชอบ", score: -5, feedback: "❌ ไม่ปลอดภัย! หากเกิดเหตุไฟไหม้จะใช้งานไม่ทันท่วงที" },
+                { text: "B. แจ้งหัวหน้า (Duty Manager) หรือช่วยย้ายสินค้าออกทันที", score: 10, feedback: "✅ เยี่ยมมาก! ห้ามมีสิ่งกีดขวางหน้าถังดับเพลิงและทางหนีไฟ" }
+            ]
+        },
+        {
+            scenario: "📦 การจัดเก็บสินค้าบนชั้นวาง (Racking area) ข้อใดทำผิดกฎ Basic Rules?",
+            choices: [
+                { text: "A. ใช้พาเลทที่ไม้หักนิดหน่อยมารองสินค้า", score: -10, feedback: "❌ ผิดกฎ! ห้ามใช้พาเลทชำรุด (Damaged pallet) ชั้นวางอาจถล่มได้" },
+                { text: "B. จัดวางสินค้าให้พอดี ไม่ยื่นออกมา", score: -5, feedback: "❌ ข้อนี้ทำถูกแล้ว! (คำถามถามหาข้อที่ผิด)" },
+                { text: "C. ปิดไฟและพัดลมทุกครั้งเมื่อเลิกงานในโซนนั้น", score: -5, feedback: "❌ ข้อนี้ทำถูกแล้ว! (คำถามถามหาข้อที่ผิด)" }
+            ]
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let totalScore = 0;
+
+    const scenarioText = document.getElementById("scenario-text");
+    const choicesArea = document.getElementById("choices-area");
+    const scoreDisplay = document.getElementById("score");
+    const feedbackDisplay = document.getElementById("feedback");
+
+    function loadQuestion() {
+        feedbackDisplay.innerText = "";
+        choicesArea.innerHTML = "";
+        
+        if (currentQuestionIndex >= questions.length) {
+            endGame();
+            return;
+        }
+
+        const currentQ = questions[currentQuestionIndex];
+        scenarioText.innerText = currentQ.scenario;
+
+        currentQ.choices.forEach(choice => {
+            const button = document.createElement("button");
+            button.innerText = choice.text;
+            button.classList.add("btn");
+            button.onclick = () => selectAnswer(choice);
+            choicesArea.appendChild(button);
+        });
+    }
+
+    function selectAnswer(choice) {
+        totalScore += choice.score;
+        scoreDisplay.innerText = totalScore;
+        feedbackDisplay.innerText = choice.feedback;
+        
+        // กำหนดสีพื้นหลังให้ Feedback อ่านง่ายขึ้น
+        if(choice.score > 0) {
+            feedbackDisplay.style.color = "#00e676"; // สีเขียวสว่าง
+        } else {
+            feedbackDisplay.style.color = "#ff5252"; // สีแดงสว่าง
+        }
+
+        // ปิดปุ่มทั้งหมดชั่วคราวเพื่อรอไปข้อถัดไป
+        Array.from(choicesArea.children).forEach(btn => btn.disabled = true);
+
+        setTimeout(() => {
+            currentQuestionIndex++;
+            loadQuestion();
+        }, 2500); // รอ 2.5 วินาทีก่อนเปลี่ยนข้อ เพื่อให้อ่าน Feedback ทัน
+    }
+
+    function endGame() {
+        scenarioText.innerHTML = `🎉 จบภารกิจ Safety!<br><br>คะแนนของคุณคือ: <b>${totalScore}</b> / 50 คะแนน<br><br>อย่าลืมนำกฎไปใช้ในการทำงานจริงนะครับ!`;
+        choicesArea.innerHTML = `<button class="btn" style="text-align:center;" onclick="location.reload()">🔄 เล่นอีกครั้ง</button>`;
+    }
+
+    // เริ่มเกม
+    loadQuestion();
+</script>
+
+</body>
+</html>
